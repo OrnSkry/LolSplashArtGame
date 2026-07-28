@@ -15,7 +15,22 @@ export async function fetchChampions(version, locale = 'fr_FR') {
   const res = await fetch(championListUrl(version, locale))
   if (!res.ok) throw new Error(`Impossible de récupérer les champions (${res.status})`)
   const data = await res.json()
-  return Object.values(data.data)
+  return dedupeByName(Object.values(data.data))
+}
+
+// Data Dragon liste parfois plusieurs entrées pour un même champion (ex: formes
+// alternatives "Jade_XXX") qui partagent le même nom affiché. On ne garde que
+// l'entrée à l'id le plus court (la forme canonique) pour que chaque nom du
+// pool de devinette soit unique.
+function dedupeByName(champions) {
+  const byName = new Map()
+  for (const champion of champions) {
+    const existing = byName.get(champion.name)
+    if (!existing || champion.id.length < existing.id.length) {
+      byName.set(champion.name, champion)
+    }
+  }
+  return Array.from(byName.values())
 }
 
 export function splashArtUrl(championId, skinNum = 0) {
