@@ -3,6 +3,7 @@ import { useChampionData } from './hooks/useChampionData'
 import { splashArtUrl, fetchChampionDetail, pickRandomSkin } from './lib/dataDragon'
 import GameBoard from './components/GameBoard'
 import ModeToggle from './components/ModeToggle'
+import GuessInput from './components/GuessInput'
 
 const MAX_ATTEMPTS = 5
 
@@ -17,6 +18,8 @@ function App() {
   const [champion, setChampion] = useState(null)
   const [skin, setSkin] = useState(null)
   const [skinError, setSkinError] = useState(null)
+  const [guessStatus, setGuessStatus] = useState(null) // null | 'correct' | 'lost'
+  const [lastWrongGuess, setLastWrongGuess] = useState(null)
 
   useEffect(() => {
     if (champions.length && !champion) {
@@ -28,6 +31,8 @@ function App() {
     if (!champions.length) return
     setChampion(pickRandomChampion(champions))
     setAttemptsUsed(0)
+    setGuessStatus(null)
+    setLastWrongGuess(null)
   }, [champions])
 
   useEffect(() => {
@@ -56,11 +61,27 @@ function App() {
     return splashArtUrl(champion.id)
   }, [champion, mode, skin])
 
+  function handleGuess(guessedChampion) {
+    if (!champion || guessStatus) return
+
+    if (guessedChampion.id === champion.id) {
+      setGuessStatus('correct')
+      setAttemptsUsed(MAX_ATTEMPTS)
+      setLastWrongGuess(null)
+      return
+    }
+
+    setLastWrongGuess(guessedChampion.name)
+    const next = Math.min(MAX_ATTEMPTS, attemptsUsed + 1)
+    setAttemptsUsed(next)
+    if (next >= MAX_ATTEMPTS) setGuessStatus('lost')
+  }
+
   return (
     <div className="min-h-screen bg-slate-900 text-slate-100 px-6 py-10">
       <header className="max-w-3xl mx-auto mb-8 text-center">
         <h1 className="text-3xl font-bold">LoL Champion Guesser</h1>
-        <p className="text-slate-400 mt-2">Test de la dépixelisation progressive</p>
+        <p className="text-slate-400 mt-2">Test du menu de devinette</p>
       </header>
 
       <main className="max-w-3xl mx-auto flex flex-col items-center gap-6">
@@ -88,27 +109,32 @@ function App() {
               !skinError && <p className="text-slate-400">Chargement du skin...</p>
             )}
 
-            <div className="flex items-center gap-4">
-              <button
-                type="button"
-                onClick={() => setAttemptsUsed((n) => Math.max(0, n - 1))}
-                disabled={attemptsUsed === 0}
-                className="px-4 py-2 rounded bg-slate-700 disabled:opacity-40"
-              >
-                Tentative précédente
-              </button>
-              <span>
-                Tentatives ratées : {attemptsUsed} / {MAX_ATTEMPTS}
-              </span>
-              <button
-                type="button"
-                onClick={() => setAttemptsUsed((n) => Math.min(MAX_ATTEMPTS, n + 1))}
-                disabled={attemptsUsed === MAX_ATTEMPTS}
-                className="px-4 py-2 rounded bg-slate-700 disabled:opacity-40"
-              >
-                Échec suivant
-              </button>
-            </div>
+            <p className="text-slate-300">
+              Tentatives : {attemptsUsed} / {MAX_ATTEMPTS}
+            </p>
+
+            {guessStatus === 'correct' && (
+              <p className="text-green-400 font-semibold">
+                🎉 Bravo, c'était bien {champion.name} !
+              </p>
+            )}
+
+            {guessStatus === 'lost' && (
+              <p className="text-red-400 font-semibold">
+                💀 Perdu, c'était {champion.name}.
+              </p>
+            )}
+
+            {!guessStatus && (
+              <>
+                <GuessInput champions={champions} onGuess={handleGuess} />
+                {lastWrongGuess && (
+                  <p className="text-amber-400 text-sm">
+                    ❌ {lastWrongGuess} n'est pas le bon champion, réessaie.
+                  </p>
+                )}
+              </>
+            )}
 
             <button
               type="button"
@@ -117,11 +143,6 @@ function App() {
             >
               Nouveau champion
             </button>
-
-            <p className="text-slate-500 text-sm">
-              Debug — champion : {champion.name}
-              {mode === 'skins' && skin && ` — skin : ${skin.name === 'default' ? 'skin de base' : skin.name}`}
-            </p>
           </>
         )}
       </main>

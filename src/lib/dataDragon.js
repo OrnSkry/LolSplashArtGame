@@ -11,11 +11,16 @@ export function championListUrl(version, locale = 'fr_FR') {
   return `https://ddragon.leagueoflegends.com/cdn/${version}/data/${locale}/champion.json`
 }
 
+const LEGACY_ID_PREFIX = 'Jade_'
+
 export async function fetchChampions(version, locale = 'fr_FR') {
   const res = await fetch(championListUrl(version, locale))
   if (!res.ok) throw new Error(`Impossible de récupérer les champions (${res.status})`)
   const data = await res.json()
-  return Object.values(data.data)
+  // Certains champions ont une forme legacy/classique en plus de leur forme
+  // actuelle, listée sous un id préfixé "Jade_" mais avec le même nom affiché.
+  // On exclut ces formes du pool pour garder une seule entrée devinable par champion.
+  return Object.values(data.data).filter((champion) => !champion.id.startsWith(LEGACY_ID_PREFIX))
 }
 
 export function splashArtUrl(championId, skinNum = 0) {
