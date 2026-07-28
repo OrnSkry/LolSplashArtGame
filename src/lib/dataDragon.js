@@ -25,3 +25,22 @@ export function splashArtUrl(championId, skinNum = 0) {
 export function squareIconUrl(version, championId) {
   return `https://ddragon.leagueoflegends.com/cdn/${version}/img/champion/${championId}.png`
 }
+
+export function championDetailUrl(version, championId, locale = 'fr_FR') {
+  return `https://ddragon.leagueoflegends.com/cdn/${version}/data/${locale}/champion/${championId}.json`
+}
+
+// Le résumé de champion.json n'inclut pas les skins : il faut la fiche détaillée du champion.
+export async function fetchChampionDetail(version, championId, locale = 'fr_FR') {
+  const res = await fetch(championDetailUrl(version, championId, locale))
+  if (!res.ok) throw new Error(`Impossible de récupérer les skins de ${championId} (${res.status})`)
+  const data = await res.json()
+  return data.data[championId]
+}
+
+export function pickRandomSkin(skins) {
+  // Les chromas apparaissent comme des entrées à part (avec parentSkin) mais
+  // n'ont pas de splash art dédié : ils réutilisent celui du skin parent.
+  const realSkins = skins.filter((skin) => skin.parentSkin === undefined)
+  return realSkins[Math.floor(Math.random() * realSkins.length)]
+}
