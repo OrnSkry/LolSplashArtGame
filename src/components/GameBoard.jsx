@@ -1,4 +1,40 @@
-// À implémenter : image du champion + niveau de pixelisation
-export default function GameBoard() {
-  return null
+import { useEffect, useRef, useState } from 'react'
+import { pixelate, pixelSizeForAttempt } from '../lib/pixelate'
+
+export default function GameBoard({ splashUrl, attemptsUsed = 0, maxAttempts = 5, width = 600 }) {
+  const canvasRef = useRef(null)
+  const [loaded, setLoaded] = useState(false)
+  const [failed, setFailed] = useState(false)
+
+  useEffect(() => {
+    if (!splashUrl) return
+    const canvas = canvasRef.current
+    setLoaded(false)
+    setFailed(false)
+
+    const image = new Image()
+    image.onload = () => {
+      if (!canvas) return
+      const ratio = image.naturalHeight / image.naturalWidth
+      canvas.width = width
+      canvas.height = Math.round(width * ratio)
+      pixelate(canvas, image, pixelSizeForAttempt(attemptsUsed, maxAttempts))
+      setLoaded(true)
+    }
+    image.onerror = () => setFailed(true)
+    image.src = splashUrl
+
+    return () => {
+      image.onload = null
+      image.onerror = null
+    }
+  }, [splashUrl, attemptsUsed, maxAttempts, width])
+
+  return (
+    <div className="inline-block">
+      <canvas ref={canvasRef} className="rounded-lg border border-slate-700 bg-slate-800" />
+      {!loaded && !failed && <p className="text-slate-400 mt-2">Chargement de l'image...</p>}
+      {failed && <p className="text-red-400 mt-2">Impossible de charger le splash art</p>}
+    </div>
+  )
 }
