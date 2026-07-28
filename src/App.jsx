@@ -4,6 +4,7 @@ import { splashArtUrl, fetchChampionDetail, pickRandomSkin } from './lib/dataDra
 import GameBoard from './components/GameBoard'
 import ModeToggle from './components/ModeToggle'
 import GuessInput from './components/GuessInput'
+import HintsPanel from './components/HintsPanel'
 
 const MAX_ATTEMPTS = 5
 
@@ -133,6 +134,7 @@ function App() {
                     ❌ {lastWrongGuess} n'est pas le bon champion, réessaie.
                   </p>
                 )}
+                <HintsPanel champion={champion} attemptsUsed={attemptsUsed} />
               </>
             )}
 
