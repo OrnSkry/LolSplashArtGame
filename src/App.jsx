@@ -62,12 +62,15 @@ function App() {
     return splashArtUrl(champion.id)
   }, [champion, mode, skin])
 
+  // Une victoire révèle l'image en entier, mais ne doit pas fausser le
+  // compteur de tentatives réellement utilisées affiché au joueur.
+  const revealLevel = guessStatus === 'correct' ? MAX_ATTEMPTS : attemptsUsed
+
   function handleGuess(guessedChampion) {
     if (!champion || guessStatus) return
 
     if (guessedChampion.id === champion.id) {
       setGuessStatus('correct')
-      setAttemptsUsed(MAX_ATTEMPTS)
       setLastWrongGuess(null)
       return
     }
@@ -103,7 +106,7 @@ function App() {
             {splashUrl ? (
               <GameBoard
                 splashUrl={splashUrl}
-                attemptsUsed={attemptsUsed}
+                attemptsUsed={revealLevel}
                 maxAttempts={MAX_ATTEMPTS}
               />
             ) : (
