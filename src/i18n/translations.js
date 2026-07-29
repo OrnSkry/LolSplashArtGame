@@ -74,6 +74,7 @@ export const translations = {
       taken: 'Le pseudo "{{pseudo}}" est déjà pris, choisis-en un autre.',
       justTaken: 'Le pseudo "{{pseudo}}" vient d\'être pris, choisis-en un autre.',
       alreadyClaimed: 'Tu as déjà réservé le pseudo "{{pseudo}}" : utilise-le pour lancer le défi.',
+      invalidCharset: 'Le pseudo ne peut contenir que des lettres, chiffres, tirets et underscores (sans espace).',
     },
     adBlocker: {
       title: 'Bloqueur de publicité détecté',
@@ -159,6 +160,7 @@ export const translations = {
       taken: 'The nickname "{{pseudo}}" is already taken, pick another one.',
       justTaken: 'The nickname "{{pseudo}}" was just taken, pick another one.',
       alreadyClaimed: 'You already claimed the nickname "{{pseudo}}": use it to start the challenge.',
+      invalidCharset: 'The nickname can only contain letters, numbers, hyphens and underscores (no spaces).',
     },
     adBlocker: {
       title: 'Ad blocker detected',

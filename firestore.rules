@@ -16,12 +16,25 @@ rules_version = '2';
 //   écriture d'un même batch dans l'ordre, donc le !exists() ci-dessous voit
 //   l'état d'avant batch (première réservation) et le get() de pseudoOwners
 //   voit déjà le doc pseudos qui vient d'être créé juste avant lui.
+// Le pseudo est contraint à une liste blanche ASCII stricte (voir
+// isValidPseudo ci-dessous).
+//
 // Pas de Cloud Functions (plan Spark) : validation best-effort côté règles
 // (forme, types, plages, cohérence du sortKey, propriété du pseudo), pas de
 // re-simulation serveur de la partie. Un client malveillant peut en théorie
 // déclarer un score inventé ; limitation assumée, voir architecture-technique.md.
 service cloud.firestore {
   match /databases/{database}/documents {
+    // Liste blanche ASCII stricte sur le pseudo : sans ça, l'unicité
+    // "un pseudo = un joueur" pouvait être contournée par un espace de fin,
+    // un caractère zero-width ou un homoglyphe Unicode (ex. "Faker" vs
+    // "Fаker" avec un а cyrillique) -- deux pseudos visuellement identiques
+    // mais distincts pour .lower(), donc deux uid différents passaient tous
+    // les deux la validation.
+    function isValidPseudo(pseudo) {
+      return pseudo is string && pseudo.matches('^[A-Za-z0-9_-]{1,24}$');
+    }
+
     match /pseudos/{pseudoKey} {
       allow read: if true;
 
@@ -29,9 +42,7 @@ service cloud.firestore {
         && request.resource.data.uid == request.auth.uid
         && pseudoKey == request.resource.data.pseudo.lower()
         && request.resource.data.keys().hasOnly(['uid', 'pseudo', 'createdAt'])
-        && request.resource.data.pseudo is string
-        && request.resource.data.pseudo.size() > 0
-        && request.resource.data.pseudo.size() <= 24
+        && isValidPseudo(request.resource.data.pseudo)
         && request.resource.data.createdAt == request.time
         && !exists(/databases/$(database)/documents/pseudoOwners/$(request.auth.uid));
 
@@ -47,7 +58,7 @@ service cloud.firestore {
       allow create: if request.auth != null
         && request.auth.uid == uid
         && request.resource.data.keys().hasOnly(['pseudoKey', 'pseudo', 'claimedAt'])
-        && request.resource.data.pseudo is string
+        && isValidPseudo(request.resource.data.pseudo)
         && request.resource.data.pseudoKey == request.resource.data.pseudo.lower()
         && get(/databases/$(database)/documents/pseudos/$(request.resource.data.pseudoKey)).data.uid == request.auth.uid
         && request.resource.data.claimedAt == request.time;
@@ -65,9 +76,7 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(
              ['pseudo', 'score', 'totalTimeMs', 'attempts', 'sortKey', 'completedAt']
            )
-        && request.resource.data.pseudo is string
-        && request.resource.data.pseudo.size() > 0
-        && request.resource.data.pseudo.size() <= 24
+        && isValidPseudo(request.resource.data.pseudo)
         && request.resource.data.score is int
         && request.resource.data.score >= 0
         && request.resource.data.score <= 1000

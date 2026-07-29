@@ -4,6 +4,14 @@ import { DEFAULT_LOCALE, translate } from '../i18n/translations'
 
 export class PseudoTakenError extends Error {}
 export class PseudoAlreadyClaimedError extends Error {}
+export class InvalidPseudoError extends Error {}
+
+// Doit rester identique à isValidPseudo() dans firestore.rules : une liste
+// blanche ASCII stricte, pas juste un trim() côté client. Un espace de fin,
+// un caractère zero-width ou un homoglyphe Unicode (ex. "Faker" vs "Fаker"
+// avec un а cyrillique) produisent sinon deux pseudos distincts pour .lower()
+// mais visuellement identiques, contournant l'unicité "un pseudo = un joueur".
+const PSEUDO_PATTERN = /^[A-Za-z0-9_-]{1,24}$/
 
 function pseudoKeyFor(pseudo) {
   return pseudo.trim().toLowerCase()
@@ -28,6 +36,11 @@ function pseudoKeyFor(pseudo) {
 // seul des deux batchs peut réellement aboutir côté serveur.
 export async function claimPseudo(uid, pseudo, appLocale = DEFAULT_LOCALE) {
   const trimmed = pseudo.trim()
+
+  if (!PSEUDO_PATTERN.test(trimmed)) {
+    throw new InvalidPseudoError(translate(appLocale, 'pseudoErrors.invalidCharset'))
+  }
+
   const key = pseudoKeyFor(trimmed)
   const pseudoRef = doc(db, 'pseudos', key)
   const ownerRef = doc(db, 'pseudoOwners', uid)
