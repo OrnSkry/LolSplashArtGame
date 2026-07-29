@@ -1,4 +1,4 @@
-import { doc, getDoc, serverTimestamp, writeBatch } from 'firebase/firestore'
+import { doc, getDoc, serverTimestamp, setDoc } from 'firebase/firestore'
 import { db } from './firebase'
 import { DEFAULT_LOCALE, translate } from '../i18n/translations'
 
@@ -23,17 +23,26 @@ function pseudoKeyFor(pseudo) {
 // appartient à quelqu'un d'autre, lève PseudoTakenError.
 //
 // Un uid ne peut réserver qu'un seul pseudo : pseudoOwners/{uid} sert de
-// verrou (voir firestore.rules). Les deux documents (pseudos/{key} puis
-// pseudoOwners/{uid}, dans cet ordre) sont écrits dans un même batch : les
-// règles Firestore évaluent les écritures d'un batch dans l'ordre, donc
-// pseudos/{key} voit l'état d'avant batch (première réservation autorisée)
-// et pseudoOwners/{uid} voit déjà le doc pseudos qui vient d'être créé juste
-// avant lui. Si l'une des deux écritures est refusée, le batch entier échoue
-// -- pas d'état à moitié réservé possible.
+// verrou (voir firestore.rules). Écrit AVANT pseudos/{key}, en deux appels
+// setDoc séquentiels (jamais un writeBatch/transaction) :
+// - un get()/exists() de règle ne voit pas les écritures d'autres documents
+//   encore "en vol" dans le même batch, donc faire les deux en une seule
+//   opération atomique fait systématiquement échouer la validation croisée
+//   (confirmé empiriquement -- une régression du patch précédent qui
+//   bloquait TOUTE réservation, même légitime) ;
+// - l'ordre pseudoOwners-puis-pseudos est nécessaire : dans l'autre sens, un
+//   client qui ignore complètement ce fichier (Firestore brut) pourrait
+//   simplement ne jamais écrire pseudoOwners et re-ouvrir N1 en entier.
 //
-// La réservation elle-même reste en écriture create-only côté règles : même
-// en cas de course entre deux joueurs sur le même pseudo au même instant, un
-// seul des deux batchs peut réellement aboutir côté serveur.
+// Repose sur la garantie Firestore qu'un create échoue si le document existe
+// déjà : pseudoOwners/{uid} ne peut donc être créé qu'une seule fois, pour
+// toujours, quel que soit le client. Cas limite accepté : si deux joueurs
+// tout juste inscrits visent EXACTEMENT le même pseudo à la milliseconde
+// près, l'un des deux peut réserver pseudoOwners avec succès puis échouer à
+// créer pseudos/{key} (l'autre l'a pris entre-temps) -- son slot est alors
+// définitivement perdu (pseudoOwners non modifiable). Probabilité négligeable
+// en pratique vu l'échelle du jeu ; pas de solution propre sans Cloud
+// Functions (plan Spark).
 export async function claimPseudo(uid, pseudo, appLocale = DEFAULT_LOCALE) {
   const trimmed = pseudo.trim()
 
@@ -58,16 +67,20 @@ export async function claimPseudo(uid, pseudo, appLocale = DEFAULT_LOCALE) {
     )
   }
 
+  // Si pseudoOwners existe déjà avec cette même clé, c'est une reprise après
+  // un échec précédent entre les deux étapes : on ne le recrée pas (create
+  // sur un doc existant échouerait de toute façon), on retente juste pseudos.
+  if (!existingOwner.exists()) {
+    try {
+      await setDoc(ownerRef, { pseudoKey: key, pseudo: trimmed, claimedAt: serverTimestamp() })
+    } catch {
+      throw new PseudoTakenError(translate(appLocale, 'pseudoErrors.justTaken', { pseudo: trimmed }))
+    }
+  }
+
   try {
-    const batch = writeBatch(db)
-    batch.set(pseudoRef, { uid, pseudo: trimmed, createdAt: serverTimestamp() })
-    batch.set(ownerRef, { pseudoKey: key, pseudo: trimmed, claimedAt: serverTimestamp() })
-    await batch.commit()
+    await setDoc(pseudoRef, { uid, pseudo: trimmed, createdAt: serverTimestamp() })
   } catch {
-    // Soit quelqu'un d'autre vient de prendre ce pseudo entre notre lecture
-    // et notre écriture (règle pseudos refusée), soit une course sur
-    // pseudoOwners (rare : deux réservations quasi simultanées pour le même
-    // uid) -- dans les deux cas le batch entier est rejeté par les règles.
     throw new PseudoTakenError(translate(appLocale, 'pseudoErrors.justTaken', { pseudo: trimmed }))
   }
 

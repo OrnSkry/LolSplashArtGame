@@ -6,16 +6,26 @@ rules_version = '2';
 // - pseudos/{pseudo-en-minuscule} : réservation permanente d'un pseudo pour
 //   un uid, indépendante du leaderboard journalier. Empêche deux joueurs
 //   différents d'utiliser le même pseudo.
-// - pseudoOwners/{uid} : verrou "un seul pseudo par uid", écrit dans le même
-//   batch que la création du doc pseudos correspondant (voir pseudos.js).
+// - pseudoOwners/{uid} : verrou "un seul pseudo par uid" (voir pseudos.js).
 //   Sans ça, un seul compte anonyme pouvait réserver un nombre illimité de
 //   pseudos (écriture create-only mais sans plafond par uid) : voir l'audit
 //   sécurité, ça épuisait l'espace de noms de façon irréversible (update et
-//   delete interdits sur pseudos). Ordre des écritures dans le batch client :
-//   pseudos d'abord, pseudoOwners ensuite -- les règles évaluent chaque
-//   écriture d'un même batch dans l'ordre, donc le !exists() ci-dessous voit
-//   l'état d'avant batch (première réservation) et le get() de pseudoOwners
-//   voit déjà le doc pseudos qui vient d'être créé juste avant lui.
+//   delete interdits sur pseudos et pseudoOwners).
+//
+//   pseudoOwners/{uid} doit être créé AVANT pseudos/{pseudoKey}, en deux
+//   écritures séquentielles distinctes (jamais un writeBatch/transaction) :
+//   - Firestore garantit qu'un create échoue si le doc existe déjà, sans
+//     aucune ambiguïté d'ordre -- ça plafonne pseudoOwners/{uid} à une seule
+//     création, pour toujours, quel que soit le client (même un script qui
+//     ignore complètement pseudos.js et écrit en Firestore brut).
+//   - Un get()/exists() dans une règle ne voit PAS les écritures encore en
+//     vol des autres documents d'un même batch/transaction (confirmé par
+//     test direct sur ce projet) : pseudos/{pseudoKey} doit donc référencer
+//     un pseudoOwners/{uid} déjà commité séparément, pas créé "en même temps".
+//   - Si pseudos/{pseudoKey} était créé en premier à la place (comme dans une
+//     version antérieure de ces règles), rien n'empêche un client malveillant
+//     de simplement ne jamais écrire pseudoOwners ensuite -- ça rouvre N1 en
+//     entier pour quiconque contourne l'app.
 // Le pseudo est contraint à une liste blanche ASCII stricte (voir
 // isValidPseudo ci-dessous).
 //
@@ -35,20 +45,6 @@ service cloud.firestore {
       return pseudo is string && pseudo.matches('^[A-Za-z0-9_-]{1,24}$');
     }
 
-    match /pseudos/{pseudoKey} {
-      allow read: if true;
-
-      allow create: if request.auth != null
-        && request.resource.data.uid == request.auth.uid
-        && pseudoKey == request.resource.data.pseudo.lower()
-        && request.resource.data.keys().hasOnly(['uid', 'pseudo', 'createdAt'])
-        && isValidPseudo(request.resource.data.pseudo)
-        && request.resource.data.createdAt == request.time
-        && !exists(/databases/$(database)/documents/pseudoOwners/$(request.auth.uid));
-
-      allow update, delete: if false;
-    }
-
     match /pseudoOwners/{uid} {
       // Lecture restreinte au propriétaire : le client n'a besoin de savoir
       // que s'il a déjà réservé un pseudo, pas d'exposer le lien pour tout
@@ -60,8 +56,22 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['pseudoKey', 'pseudo', 'claimedAt'])
         && isValidPseudo(request.resource.data.pseudo)
         && request.resource.data.pseudoKey == request.resource.data.pseudo.lower()
-        && get(/databases/$(database)/documents/pseudos/$(request.resource.data.pseudoKey)).data.uid == request.auth.uid
+        && !exists(/databases/$(database)/documents/pseudos/$(request.resource.data.pseudoKey))
         && request.resource.data.claimedAt == request.time;
+
+      allow update, delete: if false;
+    }
+
+    match /pseudos/{pseudoKey} {
+      allow read: if true;
+
+      allow create: if request.auth != null
+        && request.resource.data.uid == request.auth.uid
+        && pseudoKey == request.resource.data.pseudo.lower()
+        && request.resource.data.keys().hasOnly(['uid', 'pseudo', 'createdAt'])
+        && isValidPseudo(request.resource.data.pseudo)
+        && request.resource.data.createdAt == request.time
+        && get(/databases/$(database)/documents/pseudoOwners/$(request.auth.uid)).data.pseudoKey == pseudoKey;
 
       allow update, delete: if false;
     }
