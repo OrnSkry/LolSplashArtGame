@@ -1,4 +1,4 @@
-// À implémenter : seed déterministe basé sur la date (ex: hash de la date -> index champion)
+// Hash déterministe (djb2-like) de la date UTC (YYYY-MM-DD) -> entier positif.
 export function dateSeed(date = new Date()) {
   const dateString = date.toISOString().slice(0, 10)
   let hash = 0
@@ -7,4 +7,17 @@ export function dateSeed(date = new Date()) {
     hash |= 0
   }
   return Math.abs(hash)
+}
+
+// PRNG mulberry32 : générateur déterministe à partir d'un seed entier,
+// utilisé pour tirer les mêmes champions du défi du jour pour tout le monde.
+export function mulberry32(seed) {
+  let a = seed >>> 0
+  return function rng() {
+    a |= 0
+    a = (a + 0x6d2b79f5) | 0
+    let t = Math.imul(a ^ (a >>> 15), 1 | a)
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+  }
 }
