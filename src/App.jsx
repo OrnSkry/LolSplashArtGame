@@ -37,6 +37,14 @@ function App() {
 
         {view === 'freeplay' ? <FreePlayGame /> : <DailyChallenge />}
       </main>
+
+      <footer className="max-w-3xl mx-auto mt-10 pt-6 border-t border-slate-800 text-center text-xs text-slate-500">
+        <p>
+          Ce site n'est affilié, associé, autorisé, approuvé par, ou de quelque manière que ce
+          soit officiellement lié à Riot Games, Inc. Riot Games, League of Legends et PvP.net sont
+          des marques ou des marques déposées de Riot Games, Inc.
+        </p>
+      </footer>
     </div>
   )
 }
