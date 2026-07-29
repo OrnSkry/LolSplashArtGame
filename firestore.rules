@@ -1,19 +1,39 @@
 rules_version = '2';
 
-// Modèle : dailyChallenges/{YYYY-MM-DD}/entries/{uid}
-// - uid = Firebase Anonymous Auth uid -> un seul document par joueur et par jour.
-// - Pas de Cloud Functions (plan Spark) : validation best-effort côté règles
-//   (forme, types, plages, cohérence du sortKey), pas de re-simulation
-//   serveur de la partie. Un client malveillant peut en théorie déclarer un
-//   score inventé ; limitation assumée, voir architecture-technique.md.
+// Modèle :
+// - dailyChallenges/{YYYY-MM-DD}/entries/{uid} : un seul document par joueur
+//   et par jour (uid = Firebase Anonymous Auth uid).
+// - pseudos/{pseudo-en-minuscule} : réservation permanente d'un pseudo pour
+//   un uid, indépendante du leaderboard journalier. Empêche deux joueurs
+//   différents d'utiliser le même pseudo.
+// Pas de Cloud Functions (plan Spark) : validation best-effort côté règles
+// (forme, types, plages, cohérence du sortKey, propriété du pseudo), pas de
+// re-simulation serveur de la partie. Un client malveillant peut en théorie
+// déclarer un score inventé ; limitation assumée, voir architecture-technique.md.
 service cloud.firestore {
   match /databases/{database}/documents {
+    match /pseudos/{pseudoKey} {
+      allow read: if true;
+
+      allow create: if request.auth != null
+        && request.resource.data.uid == request.auth.uid
+        && pseudoKey == request.resource.data.pseudo.lower()
+        && request.resource.data.keys().hasOnly(['uid', 'pseudo', 'createdAt'])
+        && request.resource.data.pseudo is string
+        && request.resource.data.pseudo.size() > 0
+        && request.resource.data.pseudo.size() <= 24
+        && request.resource.data.createdAt == request.time;
+
+      allow update, delete: if false;
+    }
+
     match /dailyChallenges/{date}/entries/{uid} {
       allow read: if true;
 
       allow create: if request.auth != null
         && request.auth.uid == uid
         && !exists(/databases/$(database)/documents/dailyChallenges/$(date)/entries/$(uid))
+        && get(/databases/$(database)/documents/pseudos/$(request.resource.data.pseudo.lower())).data.uid == request.auth.uid
         && request.resource.data.keys().hasOnly(
              ['pseudo', 'score', 'totalTimeMs', 'attempts', 'sortKey', 'completedAt']
            )

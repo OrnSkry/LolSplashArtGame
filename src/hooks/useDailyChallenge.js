@@ -15,6 +15,7 @@ import {
 } from '../lib/dailyStorage'
 import { ensureAnonymousAuth } from '../lib/firebase'
 import { submitDailyResult } from '../lib/leaderboard'
+import { claimPseudo, PseudoTakenError } from '../lib/pseudos'
 
 // Orchestre la session "Défi du jour" : pseudo -> 10 rounds -> récap verrouillé.
 // phase: 'pseudo' | 'playing' | 'locked'
@@ -33,6 +34,8 @@ export function useDailyChallenge(champions) {
   const [lastWrongGuess, setLastWrongGuess] = useState(null)
   const [, setAttempts] = useState([])
   const [startedAt, setStartedAt] = useState(null)
+  const [pseudoError, setPseudoError] = useState(null)
+  const [claimingPseudo, setClaimingPseudo] = useState(false)
 
   const phase = cachedResult ? 'locked' : pseudo ? 'playing' : 'pseudo'
   const champion = dailyChampions[roundIndex] || null
@@ -54,11 +57,44 @@ export function useDailyChallenge(champions) {
     }
   }, [phase, startedAt])
 
-  const submitPseudo = useCallback((value) => {
+  // Un joueur qui revient (pseudo déjà mémorisé) saute submitPseudo/claimPseudo
+  // en entrant directement en phase 'playing'. On (re)tente la réservation en
+  // silence pour que sa réservation existe bien côté serveur -- sans jamais
+  // bloquer une partie déjà commencée si ça échoue ou si le pseudo s'avère
+  // pris par un autre uid (cas rare, juste loggé pour investigation).
+  useEffect(() => {
+    if (phase !== 'playing' || !pseudo) return
+    ensureAnonymousAuth()
+      .then((user) => claimPseudo(user.uid, pseudo))
+      .catch((err) => {
+        console.warn('Réservation silencieuse du pseudo impossible :', err.message)
+      })
+  }, [phase, pseudo])
+
+  const submitPseudo = useCallback(async (value) => {
     const trimmed = value.trim().slice(0, 24)
     if (!trimmed) return
-    persistPseudo(trimmed)
-    setPseudoState(trimmed)
+
+    setPseudoError(null)
+    setClaimingPseudo(true)
+    try {
+      const user = await ensureAnonymousAuth()
+      const claimed = await claimPseudo(user.uid, trimmed)
+      persistPseudo(claimed)
+      setPseudoState(claimed)
+    } catch (err) {
+      if (err instanceof PseudoTakenError) {
+        setPseudoError(err.message)
+      } else {
+        // Vérification d'unicité indisponible (hors ligne, Firebase non
+        // configuré...) : on laisse jouer plutôt que de bloquer le jeu.
+        console.error('Vérification du pseudo impossible, on continue sans vérifier :', err)
+        persistPseudo(trimmed)
+        setPseudoState(trimmed)
+      }
+    } finally {
+      setClaimingPseudo(false)
+    }
   }, [])
 
   const finishRound = useCallback(
@@ -133,6 +169,8 @@ export function useDailyChallenge(champions) {
     guessStatus,
     lastWrongGuess,
     cachedResult,
+    pseudoError,
+    claimingPseudo,
     submitPseudo,
     handleGuess,
     nextRound,

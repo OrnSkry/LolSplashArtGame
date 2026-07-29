@@ -20,6 +20,8 @@ export default function DailyChallenge() {
     guessStatus,
     lastWrongGuess,
     cachedResult,
+    pseudoError,
+    claimingPseudo,
     submitPseudo,
     handleGuess,
     nextRound,
@@ -29,7 +31,7 @@ export default function DailyChallenge() {
   if (error) return <p className="text-red-400">Erreur lors du chargement : {error.message}</p>
 
   if (phase === 'pseudo') {
-    return <PseudoEntry onSubmit={submitPseudo} />
+    return <PseudoEntry onSubmit={submitPseudo} error={pseudoError} submitting={claimingPseudo} />
   }
 
   if (phase === 'locked') {
