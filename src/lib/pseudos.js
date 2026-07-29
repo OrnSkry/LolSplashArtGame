@@ -1,8 +1,9 @@
-import { doc, getDoc, serverTimestamp, setDoc } from 'firebase/firestore'
+import { doc, getDoc, serverTimestamp, writeBatch } from 'firebase/firestore'
 import { db } from './firebase'
 import { DEFAULT_LOCALE, translate } from '../i18n/translations'
 
 export class PseudoTakenError extends Error {}
+export class PseudoAlreadyClaimedError extends Error {}
 
 function pseudoKeyFor(pseudo) {
   return pseudo.trim().toLowerCase()
@@ -11,26 +12,49 @@ function pseudoKeyFor(pseudo) {
 // Réserve un pseudo pour un uid donné, de façon permanente (pas remise à
 // zéro chaque jour, contrairement au leaderboard). Si le pseudo appartient
 // déjà à ce même uid (joueur qui revient), c'est un no-op réussi. S'il
-// appartient à quelqu'un d'autre, lève PseudoTakenError. La réservation
-// elle-même est en écriture create-only côté règles Firestore : même en cas
-// de course entre deux joueurs sur le même pseudo au même instant, un seul
-// des deux `create` peut réellement aboutir côté serveur.
+// appartient à quelqu'un d'autre, lève PseudoTakenError.
+//
+// Un uid ne peut réserver qu'un seul pseudo : pseudoOwners/{uid} sert de
+// verrou (voir firestore.rules). Les deux documents (pseudos/{key} puis
+// pseudoOwners/{uid}, dans cet ordre) sont écrits dans un même batch : les
+// règles Firestore évaluent les écritures d'un batch dans l'ordre, donc
+// pseudos/{key} voit l'état d'avant batch (première réservation autorisée)
+// et pseudoOwners/{uid} voit déjà le doc pseudos qui vient d'être créé juste
+// avant lui. Si l'une des deux écritures est refusée, le batch entier échoue
+// -- pas d'état à moitié réservé possible.
+//
+// La réservation elle-même reste en écriture create-only côté règles : même
+// en cas de course entre deux joueurs sur le même pseudo au même instant, un
+// seul des deux batchs peut réellement aboutir côté serveur.
 export async function claimPseudo(uid, pseudo, appLocale = DEFAULT_LOCALE) {
   const trimmed = pseudo.trim()
   const key = pseudoKeyFor(trimmed)
-  const ref = doc(db, 'pseudos', key)
+  const pseudoRef = doc(db, 'pseudos', key)
+  const ownerRef = doc(db, 'pseudoOwners', uid)
 
-  const existing = await getDoc(ref)
-  if (existing.exists()) {
-    if (existing.data().uid === uid) return trimmed
+  const [existingPseudo, existingOwner] = await Promise.all([getDoc(pseudoRef), getDoc(ownerRef)])
+
+  if (existingPseudo.exists()) {
+    if (existingPseudo.data().uid === uid) return trimmed
     throw new PseudoTakenError(translate(appLocale, 'pseudoErrors.taken', { pseudo: trimmed }))
   }
 
+  if (existingOwner.exists() && existingOwner.data().pseudoKey !== key) {
+    throw new PseudoAlreadyClaimedError(
+      translate(appLocale, 'pseudoErrors.alreadyClaimed', { pseudo: existingOwner.data().pseudo })
+    )
+  }
+
   try {
-    await setDoc(ref, { uid, pseudo: trimmed, createdAt: serverTimestamp() })
+    const batch = writeBatch(db)
+    batch.set(pseudoRef, { uid, pseudo: trimmed, createdAt: serverTimestamp() })
+    batch.set(ownerRef, { pseudoKey: key, pseudo: trimmed, claimedAt: serverTimestamp() })
+    await batch.commit()
   } catch {
-    // Quelqu'un d'autre vient de prendre ce pseudo entre notre lecture et
-    // notre écriture : la règle refuse l'écrasement, on le signale pareil.
+    // Soit quelqu'un d'autre vient de prendre ce pseudo entre notre lecture
+    // et notre écriture (règle pseudos refusée), soit une course sur
+    // pseudoOwners (rare : deux réservations quasi simultanées pour le même
+    // uid) -- dans les deux cas le batch entier est rejeté par les règles.
     throw new PseudoTakenError(translate(appLocale, 'pseudoErrors.justTaken', { pseudo: trimmed }))
   }
 

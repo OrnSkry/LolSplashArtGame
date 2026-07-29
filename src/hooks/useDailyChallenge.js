@@ -15,7 +15,7 @@ import {
 } from '../lib/dailyStorage'
 import { ensureAnonymousAuth } from '../lib/firebase'
 import { submitDailyResult } from '../lib/leaderboard'
-import { claimPseudo, PseudoTakenError } from '../lib/pseudos'
+import { claimPseudo, PseudoAlreadyClaimedError, PseudoTakenError } from '../lib/pseudos'
 
 // Orchestre la session "Défi du jour" : pseudo -> 10 rounds -> récap verrouillé.
 // phase: 'pseudo' | 'playing' | 'locked'
@@ -90,7 +90,7 @@ export function useDailyChallenge(champions, locale) {
       persistPseudo(claimed)
       setPseudoState(claimed)
     } catch (err) {
-      if (err instanceof PseudoTakenError) {
+      if (err instanceof PseudoTakenError || err instanceof PseudoAlreadyClaimedError) {
         setPseudoError(err.message)
       } else {
         // Vérification d'unicité indisponible (hors ligne, Firebase non

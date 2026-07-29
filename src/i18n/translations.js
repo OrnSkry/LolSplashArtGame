@@ -73,6 +73,7 @@ export const translations = {
     pseudoErrors: {
       taken: 'Le pseudo "{{pseudo}}" est déjà pris, choisis-en un autre.',
       justTaken: 'Le pseudo "{{pseudo}}" vient d\'être pris, choisis-en un autre.',
+      alreadyClaimed: 'Tu as déjà réservé le pseudo "{{pseudo}}" : utilise-le pour lancer le défi.',
     },
     adBlocker: {
       title: 'Bloqueur de publicité détecté',
@@ -157,6 +158,7 @@ export const translations = {
     pseudoErrors: {
       taken: 'The nickname "{{pseudo}}" is already taken, pick another one.',
       justTaken: 'The nickname "{{pseudo}}" was just taken, pick another one.',
+      alreadyClaimed: 'You already claimed the nickname "{{pseudo}}": use it to start the challenge.',
     },
     adBlocker: {
       title: 'Ad blocker detected',
