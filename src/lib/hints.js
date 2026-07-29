@@ -17,22 +17,22 @@ export function hintsForAttempt(champion, attemptsUsed) {
   const extra = championHints[champion.id] || {}
   const hints = []
 
-  if (attemptsUsed >= 1) {
+  if (attemptsUsed >= 0) {
     hints.push({
       label: 'Date de sortie',
       value: extra.releaseYear ? String(extra.releaseYear) : UNAVAILABLE,
     })
   }
-  if (attemptsUsed >= 2) {
+  if (attemptsUsed >= 1) {
     hints.push({ label: 'Rôle', value: champion.tags.join(' / ') })
   }
-  if (attemptsUsed >= 3) {
+  if (attemptsUsed >= 2) {
     hints.push({ label: 'Région', value: extra.region || UNAVAILABLE })
   }
-  if (attemptsUsed >= 4) {
+  if (attemptsUsed >= 3) {
     hints.push({ label: "Type d'attaque", value: attackTypeFor(champion) })
   }
-  if (attemptsUsed >= 5) {
+  if (attemptsUsed >= 4) {
     hints.push({
       label: 'Première lettre & ressource',
       value: `${champion.name.charAt(0)}... — ${resourceTypeFor(champion)}`,
