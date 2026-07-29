@@ -93,7 +93,7 @@ function App() {
     <div className="min-h-screen bg-slate-900 text-slate-100 px-6 py-10">
       <header className="max-w-3xl mx-auto mb-8 text-center">
         <h1 className="text-3xl font-bold">LoL Champion Guesser</h1>
-        <p className="text-slate-400 mt-2">Test du menu de devinette</p>
+        <p className="text-slate-400 mt-2">Devine le champion à partir de son splash art</p>
       </header>
 
       <main className="max-w-3xl mx-auto flex flex-col items-center gap-6">
