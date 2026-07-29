@@ -22,7 +22,7 @@ export function pixelate(canvas, image, pixelSize = 1) {
 export function pixelSizeForAttempt(
   attemptsUsed,
   maxAttempts = 5,
-  { maxPixelSize = 40, minPixelSize = 2 } = {},
+  { maxPixelSize = 40, minPixelSize = 1 } = {},
 ) {
   const clamped = Math.min(Math.max(attemptsUsed, 0), maxAttempts)
   const t = clamped / maxAttempts
