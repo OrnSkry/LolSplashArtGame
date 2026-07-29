@@ -36,6 +36,14 @@ function App() {
     setLastWrongGuess(null)
   }, [champions])
 
+  const handleModeChange = useCallback(
+    (newMode) => {
+      setMode(newMode)
+      rollNewChampion()
+    },
+    [rollNewChampion]
+  )
+
   useEffect(() => {
     let cancelled = false
     setSkin(null)
@@ -95,7 +103,7 @@ function App() {
 
         {champion && (
           <>
-            <ModeToggle mode={mode} onChange={setMode} />
+            <ModeToggle mode={mode} onChange={handleModeChange} />
 
             {skinError && (
               <p className="text-red-400 text-sm">
