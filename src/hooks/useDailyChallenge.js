@@ -36,16 +36,23 @@ export function useDailyChallenge(champions) {
   const [startedAt, setStartedAt] = useState(null)
   const [pseudoError, setPseudoError] = useState(null)
   const [claimingPseudo, setClaimingPseudo] = useState(false)
+  const [firebaseBlocked, setFirebaseBlocked] = useState(false)
 
   const phase = cachedResult ? 'locked' : pseudo ? 'playing' : 'pseudo'
   const champion = dailyChampions[roundIndex] || null
 
   // Connexion anonyme en arrière-plan, invisible pour le joueur : donne un
-  // uid disponible au moment de soumettre le résultat en fin de défi.
+  // uid disponible au moment de soumettre le résultat en fin de défi. Un
+  // échec ici (le plus souvent un bloqueur de pub qui coupe les requêtes
+  // vers Firebase) veut dire que ni la sauvegarde du score ni le classement
+  // ne pourront fonctionner -- on le signale au joueur via firebaseBlocked.
   useEffect(() => {
-    ensureAnonymousAuth().catch((err) => {
-      console.error('Connexion Firebase anonyme impossible :', err)
-    })
+    ensureAnonymousAuth()
+      .then(() => setFirebaseBlocked(false))
+      .catch((err) => {
+        console.error('Connexion Firebase anonyme impossible :', err)
+        setFirebaseBlocked(true)
+      })
   }, [])
 
   // Démarre le chrono dès qu'on entre en phase de jeu, que ce soit juste
@@ -171,6 +178,7 @@ export function useDailyChallenge(champions) {
     cachedResult,
     pseudoError,
     claimingPseudo,
+    firebaseBlocked,
     submitPseudo,
     handleGuess,
     nextRound,

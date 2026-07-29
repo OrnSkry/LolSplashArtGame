@@ -8,25 +8,26 @@ import HintsPanel from './HintsPanel'
 import PseudoEntry from './PseudoEntry'
 import DailySummary from './DailySummary'
 import DailyLeaderboard from './DailyLeaderboard'
+import AdBlockerWarning from './AdBlockerWarning'
 
-export default function DailyChallenge() {
-  const { champions, loading, error } = useChampionData()
-  const {
-    phase,
-    dateKey,
-    champion,
-    roundIndex,
-    attemptsUsed,
-    guessStatus,
-    lastWrongGuess,
-    cachedResult,
-    pseudoError,
-    claimingPseudo,
-    submitPseudo,
-    handleGuess,
-    nextRound,
-  } = useDailyChallenge(champions)
-
+function DailyChallengeContent({
+  loading,
+  error,
+  phase,
+  dateKey,
+  champions,
+  champion,
+  roundIndex,
+  attemptsUsed,
+  guessStatus,
+  lastWrongGuess,
+  cachedResult,
+  pseudoError,
+  claimingPseudo,
+  submitPseudo,
+  handleGuess,
+  nextRound,
+}) {
   if (loading) return <p className="text-slate-400">Chargement des champions...</p>
   if (error) return <p className="text-red-400">Erreur lors du chargement : {error.message}</p>
 
@@ -93,6 +94,18 @@ export default function DailyChallenge() {
           Champion suivant
         </button>
       )}
+    </>
+  )
+}
+
+export default function DailyChallenge() {
+  const { champions, loading, error } = useChampionData()
+  const dailyChallenge = useDailyChallenge(champions)
+
+  return (
+    <>
+      {dailyChallenge.firebaseBlocked && <AdBlockerWarning />}
+      <DailyChallengeContent loading={loading} error={error} champions={champions} {...dailyChallenge} />
     </>
   )
 }
