@@ -31,8 +31,11 @@ export default function GameBoard({ splashUrl, attemptsUsed = 0, maxAttempts = 5
   }, [splashUrl, attemptsUsed, maxAttempts, width])
 
   return (
-    <div className="inline-block">
-      <canvas ref={canvasRef} className="rounded-lg border border-slate-700 bg-slate-800" />
+    <div className="w-full max-w-[600px]">
+      <canvas
+        ref={canvasRef}
+        className="w-full h-auto rounded-lg border border-slate-700 bg-slate-800"
+      />
       {!loaded && !failed && <p className="text-slate-400 mt-2">Chargement de l'image...</p>}
       {failed && <p className="text-red-400 mt-2">Impossible de charger le splash art</p>}
     </div>
