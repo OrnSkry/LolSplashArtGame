@@ -85,6 +85,9 @@ export default function FreePlayGame() {
   // Une victoire révèle l'image en entier, mais ne doit pas fausser le
   // compteur de tentatives réellement utilisées affiché au joueur.
   const revealLevel = guessStatus === 'correct' ? MAX_ATTEMPTS : attemptsUsed
+  // attemptsUsed ne compte que les essais ratés ; la tentative gagnante doit
+  // être comptée dans l'affichage sinon un succès du premier coup affiche "0".
+  const displayedAttempts = guessStatus === 'correct' ? attemptsUsed + 1 : attemptsUsed
 
   function handleGuess(guessedChampion) {
     if (!champion || guessStatus) return
@@ -124,7 +127,7 @@ export default function FreePlayGame() {
           )}
 
           <p className="text-slate-300">
-            {t('game.attempts', { used: attemptsUsed, max: MAX_ATTEMPTS })}
+            {t('game.attempts', { used: displayedAttempts, max: MAX_ATTEMPTS })}
           </p>
 
           {guessStatus === 'correct' && (

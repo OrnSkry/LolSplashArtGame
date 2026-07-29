@@ -50,6 +50,10 @@ function DailyChallengeContent({
 
   const revealLevel = guessStatus === 'correct' ? DAILY_MAX_ATTEMPTS : attemptsUsed
   const isLastRound = roundIndex === DAILY_CHAMPION_COUNT - 1
+  // attemptsUsed ne compte que les essais ratés (utilisé pour le score) ; la
+  // tentative gagnante doit être comptée dans l'affichage sinon un succès du
+  // premier coup affiche "0 tentative".
+  const displayedAttempts = guessStatus === 'correct' ? attemptsUsed + 1 : attemptsUsed
 
   return (
     <>
@@ -64,7 +68,7 @@ function DailyChallengeContent({
       />
 
       <p className="text-slate-300">
-        {t('game.attempts', { used: attemptsUsed, max: DAILY_MAX_ATTEMPTS })}
+        {t('game.attempts', { used: displayedAttempts, max: DAILY_MAX_ATTEMPTS })}
       </p>
 
       {guessStatus === 'correct' && (
