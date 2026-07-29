@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { pixelate, pixelSizeForAttempt } from '../lib/pixelate'
+import { useI18n } from '../i18n/LocaleContext'
 
 export default function GameBoard({ splashUrl, attemptsUsed = 0, maxAttempts = 5, width = 600 }) {
+  const { t } = useI18n()
   const canvasRef = useRef(null)
   const [loaded, setLoaded] = useState(false)
   const [failed, setFailed] = useState(false)
@@ -36,8 +38,8 @@ export default function GameBoard({ splashUrl, attemptsUsed = 0, maxAttempts = 5
         ref={canvasRef}
         className="w-full h-auto rounded-lg border border-slate-700 bg-slate-800"
       />
-      {!loaded && !failed && <p className="text-slate-400 mt-2">Chargement de l'image...</p>}
-      {failed && <p className="text-red-400 mt-2">Impossible de charger le splash art</p>}
+      {!loaded && !failed && <p className="text-slate-400 mt-2">{t('common.loadingImage')}</p>}
+      {failed && <p className="text-red-400 mt-2">{t('common.imageLoadFailed')}</p>}
     </div>
   )
 }

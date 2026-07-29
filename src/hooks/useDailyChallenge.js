@@ -19,7 +19,7 @@ import { claimPseudo, PseudoTakenError } from '../lib/pseudos'
 
 // Orchestre la session "Défi du jour" : pseudo -> 10 rounds -> récap verrouillé.
 // phase: 'pseudo' | 'playing' | 'locked'
-export function useDailyChallenge(champions) {
+export function useDailyChallenge(champions, locale) {
   const dateKey = useMemo(() => dailyKeyFor(new Date()), [])
   const dailyChampions = useMemo(
     () => (champions.length ? selectDailyChampions(champions, new Date()) : []),
@@ -72,11 +72,11 @@ export function useDailyChallenge(champions) {
   useEffect(() => {
     if (phase !== 'playing' || !pseudo) return
     ensureAnonymousAuth()
-      .then((user) => claimPseudo(user.uid, pseudo))
+      .then((user) => claimPseudo(user.uid, pseudo, locale))
       .catch((err) => {
         console.warn('Réservation silencieuse du pseudo impossible :', err.message)
       })
-  }, [phase, pseudo])
+  }, [phase, pseudo, locale])
 
   const submitPseudo = useCallback(async (value) => {
     const trimmed = value.trim().slice(0, 24)
@@ -86,7 +86,7 @@ export function useDailyChallenge(champions) {
     setClaimingPseudo(true)
     try {
       const user = await ensureAnonymousAuth()
-      const claimed = await claimPseudo(user.uid, trimmed)
+      const claimed = await claimPseudo(user.uid, trimmed, locale)
       persistPseudo(claimed)
       setPseudoState(claimed)
     } catch (err) {
@@ -102,7 +102,7 @@ export function useDailyChallenge(champions) {
     } finally {
       setClaimingPseudo(false)
     }
-  }, [])
+  }, [locale])
 
   const finishRound = useCallback(
     (attemptsUsedFinal) => {

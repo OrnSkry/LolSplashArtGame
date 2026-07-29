@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { fetchDailyLeaderboard } from '../lib/leaderboard'
+import { useI18n } from '../i18n/LocaleContext'
 
 function formatDuration(ms) {
   const totalSeconds = Math.round(ms / 1000)
@@ -9,6 +10,7 @@ function formatDuration(ms) {
 }
 
 export default function DailyLeaderboard({ dateKey, currentPseudo }) {
+  const { t } = useI18n()
   const [entries, setEntries] = useState(null)
   const [error, setError] = useState(null)
 
@@ -28,19 +30,19 @@ export default function DailyLeaderboard({ dateKey, currentPseudo }) {
 
   return (
     <div className="w-full max-w-sm flex flex-col gap-2">
-      <h2 className="text-lg font-semibold text-center">Classement du {dateKey}</h2>
+      <h2 className="text-lg font-semibold text-center">{t('dailyLeaderboard.title', { date: dateKey })}</h2>
 
       {error && (
-        <p className="text-red-400 text-sm text-center">Classement indisponible pour le moment.</p>
+        <p className="text-red-400 text-sm text-center">{t('dailyLeaderboard.unavailable')}</p>
       )}
 
       {!error && entries === null && (
-        <p className="text-slate-400 text-sm text-center">Chargement du classement...</p>
+        <p className="text-slate-400 text-sm text-center">{t('dailyLeaderboard.loading')}</p>
       )}
 
       {!error && entries && entries.length === 0 && (
         <p className="text-slate-400 text-sm text-center">
-          Personne n'a encore joué aujourd'hui, sois le premier !
+          {t('dailyLeaderboard.empty')}
         </p>
       )}
 

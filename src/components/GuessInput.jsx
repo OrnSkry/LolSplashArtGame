@@ -1,6 +1,8 @@
 import { useMemo, useState } from 'react'
+import { useI18n } from '../i18n/LocaleContext'
 
 export default function GuessInput({ champions, onGuess, disabled = false }) {
+  const { t } = useI18n()
   const [query, setQuery] = useState('')
   const [open, setOpen] = useState(false)
   const [highlighted, setHighlighted] = useState(0)
@@ -48,7 +50,7 @@ export default function GuessInput({ champions, onGuess, disabled = false }) {
         onFocus={() => setOpen(true)}
         onBlur={() => setOpen(false)}
         onKeyDown={handleKeyDown}
-        placeholder="Nom du champion..."
+        placeholder={t('guessInput.placeholder')}
         aria-autocomplete="list"
         className="w-full px-4 py-2 rounded-lg bg-slate-800 border border-slate-700 text-slate-100 placeholder-slate-500 focus:outline-none focus:border-purple-500 disabled:opacity-40"
       />

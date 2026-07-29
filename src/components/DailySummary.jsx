@@ -1,4 +1,5 @@
 import { computeChampionScore, DAILY_CHAMPION_COUNT } from '../lib/dailyChallenge'
+import { useI18n } from '../i18n/LocaleContext'
 
 function formatDuration(ms) {
   const totalSeconds = Math.round(ms / 1000)
@@ -8,6 +9,7 @@ function formatDuration(ms) {
 }
 
 export default function DailySummary({ result }) {
+  const { t } = useI18n()
   if (!result) return null
 
   return (
@@ -17,7 +19,7 @@ export default function DailySummary({ result }) {
           {result.score} / {DAILY_CHAMPION_COUNT * 100}
         </p>
         <p className="text-slate-400 text-sm">
-          Temps total : {formatDuration(result.totalTimeMs)} — défi déjà joué aujourd'hui
+          {t('dailySummary.totalTime', { time: formatDuration(result.totalTimeMs) })}
         </p>
       </div>
 
@@ -27,7 +29,7 @@ export default function DailySummary({ result }) {
             key={index}
             className="flex justify-between bg-slate-800 border border-slate-700 rounded px-3 py-1.5"
           >
-            <span className="text-slate-400">Champion {index + 1}</span>
+            <span className="text-slate-400">{t('dailySummary.championLabel', { index: index + 1 })}</span>
             <span className="text-slate-100">{computeChampionScore(attemptsUsedFinal)} pts</span>
           </li>
         ))}

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useChampionData } from '../hooks/useChampionData'
 import { splashArtUrl, fetchChampionDetail, pickRandomSkin } from '../lib/dataDragon'
+import { useI18n } from '../i18n/LocaleContext'
 import GameBoard from './GameBoard'
 import ModeToggle from './ModeToggle'
 import GuessInput from './GuessInput'
@@ -13,7 +14,8 @@ function pickRandomChampion(champions) {
 }
 
 export default function FreePlayGame() {
-  const { version, champions, loading, error } = useChampionData()
+  const { t, locale } = useI18n()
+  const { version, champions, loading, error } = useChampionData(locale)
   const [attemptsUsed, setAttemptsUsed] = useState(0)
   const [mode, setMode] = useState('base')
   const [champion, setChampion] = useState(null)
@@ -27,6 +29,16 @@ export default function FreePlayGame() {
       setChampion(pickRandomChampion(champions))
     }
   }, [champions, champion])
+
+  // Un changement de langue refetch la liste des champions (nouveaux objets) :
+  // on resynchronise la référence pour que le nom affiché reste dans la bonne langue,
+  // sans changer le champion à deviner (même id).
+  useEffect(() => {
+    if (!champion || !champions.length) return
+    const updated = champions.find((c) => c.id === champion.id)
+    if (updated && updated !== champion) setChampion(updated)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [champions])
 
   const rollNewChampion = useCallback(() => {
     if (!champions.length) return
@@ -51,7 +63,7 @@ export default function FreePlayGame() {
 
     if (mode !== 'skins' || !champion || !version) return
 
-    fetchChampionDetail(version, champion.id)
+    fetchChampionDetail(version, champion.id, locale)
       .then((detail) => {
         if (!cancelled) setSkin(pickRandomSkin(detail.skins))
       })
@@ -62,7 +74,7 @@ export default function FreePlayGame() {
     return () => {
       cancelled = true
     }
-  }, [mode, champion, version])
+  }, [mode, champion, version, locale])
 
   const splashUrl = useMemo(() => {
     if (!champion) return null
@@ -91,9 +103,9 @@ export default function FreePlayGame() {
 
   return (
     <>
-      {loading && <p className="text-slate-400">Chargement des champions...</p>}
+      {loading && <p className="text-slate-400">{t('common.loadingChampions')}</p>}
 
-      {error && <p className="text-red-400">Erreur lors du chargement : {error.message}</p>}
+      {error && <p className="text-red-400">{t('common.loadingError', { message: error.message })}</p>}
 
       {champion && (
         <>
@@ -101,26 +113,26 @@ export default function FreePlayGame() {
 
           {skinError && (
             <p className="text-red-400 text-sm">
-              Erreur lors du chargement des skins : {skinError.message}
+              {t('freeplay.skinError', { message: skinError.message })}
             </p>
           )}
 
           {splashUrl ? (
             <GameBoard splashUrl={splashUrl} attemptsUsed={revealLevel} maxAttempts={MAX_ATTEMPTS} />
           ) : (
-            !skinError && <p className="text-slate-400">Chargement du skin...</p>
+            !skinError && <p className="text-slate-400">{t('freeplay.loadingSkin')}</p>
           )}
 
           <p className="text-slate-300">
-            Tentatives : {attemptsUsed} / {MAX_ATTEMPTS}
+            {t('game.attempts', { used: attemptsUsed, max: MAX_ATTEMPTS })}
           </p>
 
           {guessStatus === 'correct' && (
-            <p className="text-green-400 font-semibold">🎉 Bravo, c'était bien {champion.name} !</p>
+            <p className="text-green-400 font-semibold">{t('game.won', { name: champion.name })}</p>
           )}
 
           {guessStatus === 'lost' && (
-            <p className="text-red-400 font-semibold">💀 Perdu, c'était {champion.name}.</p>
+            <p className="text-red-400 font-semibold">{t('game.lost', { name: champion.name })}</p>
           )}
 
           {!guessStatus && (
@@ -128,7 +140,7 @@ export default function FreePlayGame() {
               <GuessInput champions={champions} onGuess={handleGuess} />
               {lastWrongGuess && (
                 <p className="text-amber-400 text-sm">
-                  ❌ {lastWrongGuess} n'est pas le bon champion, réessaie.
+                  {t('game.wrongGuess', { name: lastWrongGuess })}
                 </p>
               )}
               <HintsPanel champion={champion} attemptsUsed={attemptsUsed} />
@@ -140,7 +152,7 @@ export default function FreePlayGame() {
             onClick={rollNewChampion}
             className="px-4 py-2 rounded bg-slate-800 border border-slate-700 text-sm"
           >
-            Nouveau champion
+            {t('freeplay.newChampion')}
           </button>
         </>
       )}

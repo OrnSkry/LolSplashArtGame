@@ -1,9 +1,12 @@
-const MODES = [
-  { value: 'base', label: 'Splash de base' },
-  { value: 'skins', label: 'Skins' },
-]
+import { useI18n } from '../i18n/LocaleContext'
 
 export default function ModeToggle({ mode, onChange }) {
+  const { t } = useI18n()
+  const MODES = [
+    { value: 'base', label: t('skinMode.base') },
+    { value: 'skins', label: t('skinMode.skins') },
+  ]
+
   return (
     <div className="inline-flex rounded-lg bg-slate-800 p-1 gap-1">
       {MODES.map((option) => (

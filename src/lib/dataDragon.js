@@ -1,21 +1,27 @@
+import { DDRAGON_LOCALES, DEFAULT_LOCALE, translate } from '../i18n/translations'
+
 const VERSIONS_URL = 'https://ddragon.leagueoflegends.com/api/versions.json'
 
-export async function fetchLatestVersion() {
+function ddragonLocale(appLocale) {
+  return DDRAGON_LOCALES[appLocale] || DDRAGON_LOCALES[DEFAULT_LOCALE]
+}
+
+export async function fetchLatestVersion(appLocale = DEFAULT_LOCALE) {
   const res = await fetch(VERSIONS_URL)
-  if (!res.ok) throw new Error(`Impossible de récupérer les versions Data Dragon (${res.status})`)
+  if (!res.ok) throw new Error(translate(appLocale, 'dataDragon.versionsError', { status: res.status }))
   const versions = await res.json()
   return versions[0]
 }
 
-export function championListUrl(version, locale = 'fr_FR') {
-  return `https://ddragon.leagueoflegends.com/cdn/${version}/data/${locale}/champion.json`
+export function championListUrl(version, appLocale = DEFAULT_LOCALE) {
+  return `https://ddragon.leagueoflegends.com/cdn/${version}/data/${ddragonLocale(appLocale)}/champion.json`
 }
 
 const LEGACY_ID_PREFIX = 'Jade_'
 
-export async function fetchChampions(version, locale = 'fr_FR') {
-  const res = await fetch(championListUrl(version, locale))
-  if (!res.ok) throw new Error(`Impossible de récupérer les champions (${res.status})`)
+export async function fetchChampions(version, appLocale = DEFAULT_LOCALE) {
+  const res = await fetch(championListUrl(version, appLocale))
+  if (!res.ok) throw new Error(translate(appLocale, 'dataDragon.championsError', { status: res.status }))
   const data = await res.json()
   // Certains champions ont une forme legacy/classique en plus de leur forme
   // actuelle, listée sous un id préfixé "Jade_" mais avec le même nom affiché.
@@ -31,14 +37,16 @@ export function squareIconUrl(version, championId) {
   return `https://ddragon.leagueoflegends.com/cdn/${version}/img/champion/${championId}.png`
 }
 
-export function championDetailUrl(version, championId, locale = 'fr_FR') {
-  return `https://ddragon.leagueoflegends.com/cdn/${version}/data/${locale}/champion/${championId}.json`
+export function championDetailUrl(version, championId, appLocale = DEFAULT_LOCALE) {
+  return `https://ddragon.leagueoflegends.com/cdn/${version}/data/${ddragonLocale(appLocale)}/champion/${championId}.json`
 }
 
 // Le résumé de champion.json n'inclut pas les skins : il faut la fiche détaillée du champion.
-export async function fetchChampionDetail(version, championId, locale = 'fr_FR') {
-  const res = await fetch(championDetailUrl(version, championId, locale))
-  if (!res.ok) throw new Error(`Impossible de récupérer les skins de ${championId} (${res.status})`)
+export async function fetchChampionDetail(version, championId, appLocale = DEFAULT_LOCALE) {
+  const res = await fetch(championDetailUrl(version, championId, appLocale))
+  if (!res.ok) {
+    throw new Error(translate(appLocale, 'dataDragon.detailError', { championId, status: res.status }))
+  }
   const data = await res.json()
   return data.data[championId]
 }

@@ -1,7 +1,9 @@
 import { hintsForAttempt } from '../lib/hints'
+import { useI18n } from '../i18n/LocaleContext'
 
 export default function HintsPanel({ champion, attemptsUsed }) {
-  const hints = hintsForAttempt(champion, attemptsUsed)
+  const { t } = useI18n()
+  const hints = hintsForAttempt(champion, attemptsUsed, t)
   if (hints.length === 0) return null
 
   return (

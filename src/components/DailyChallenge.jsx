@@ -2,6 +2,7 @@ import { useChampionData } from '../hooks/useChampionData'
 import { useDailyChallenge } from '../hooks/useDailyChallenge'
 import { splashArtUrl } from '../lib/dataDragon'
 import { DAILY_CHAMPION_COUNT, DAILY_MAX_ATTEMPTS } from '../lib/dailyChallenge'
+import { useI18n } from '../i18n/LocaleContext'
 import GameBoard from './GameBoard'
 import GuessInput from './GuessInput'
 import HintsPanel from './HintsPanel'
@@ -11,6 +12,7 @@ import DailyLeaderboard from './DailyLeaderboard'
 import AdBlockerWarning from './AdBlockerWarning'
 
 function DailyChallengeContent({
+  t,
   loading,
   error,
   phase,
@@ -28,8 +30,8 @@ function DailyChallengeContent({
   handleGuess,
   nextRound,
 }) {
-  if (loading) return <p className="text-slate-400">Chargement des champions...</p>
-  if (error) return <p className="text-red-400">Erreur lors du chargement : {error.message}</p>
+  if (loading) return <p className="text-slate-400">{t('common.loadingChampions')}</p>
+  if (error) return <p className="text-red-400">{t('common.loadingError', { message: error.message })}</p>
 
   if (phase === 'pseudo') {
     return <PseudoEntry onSubmit={submitPseudo} error={pseudoError} submitting={claimingPseudo} />
@@ -44,7 +46,7 @@ function DailyChallengeContent({
     )
   }
 
-  if (!champion) return <p className="text-slate-400">Préparation du défi du jour...</p>
+  if (!champion) return <p className="text-slate-400">{t('daily.preparing')}</p>
 
   const revealLevel = guessStatus === 'correct' ? DAILY_MAX_ATTEMPTS : attemptsUsed
   const isLastRound = roundIndex === DAILY_CHAMPION_COUNT - 1
@@ -52,7 +54,7 @@ function DailyChallengeContent({
   return (
     <>
       <p className="text-slate-300">
-        Champion {roundIndex + 1} / {DAILY_CHAMPION_COUNT}
+        {t('daily.championProgress', { current: roundIndex + 1, total: DAILY_CHAMPION_COUNT })}
       </p>
 
       <GameBoard
@@ -62,15 +64,15 @@ function DailyChallengeContent({
       />
 
       <p className="text-slate-300">
-        Tentatives : {attemptsUsed} / {DAILY_MAX_ATTEMPTS}
+        {t('game.attempts', { used: attemptsUsed, max: DAILY_MAX_ATTEMPTS })}
       </p>
 
       {guessStatus === 'correct' && (
-        <p className="text-green-400 font-semibold">🎉 Bravo, c'était bien {champion.name} !</p>
+        <p className="text-green-400 font-semibold">{t('game.won', { name: champion.name })}</p>
       )}
 
       {guessStatus === 'lost' && (
-        <p className="text-red-400 font-semibold">💀 Perdu, c'était {champion.name}.</p>
+        <p className="text-red-400 font-semibold">{t('game.lost', { name: champion.name })}</p>
       )}
 
       {!guessStatus && (
@@ -78,7 +80,7 @@ function DailyChallengeContent({
           <GuessInput champions={champions} onGuess={handleGuess} />
           {lastWrongGuess && (
             <p className="text-amber-400 text-sm">
-              ❌ {lastWrongGuess} n'est pas le bon champion, réessaie.
+              {t('game.wrongGuess', { name: lastWrongGuess })}
             </p>
           )}
           <HintsPanel champion={champion} attemptsUsed={attemptsUsed} />
@@ -91,7 +93,7 @@ function DailyChallengeContent({
           onClick={nextRound}
           className="px-4 py-2 rounded bg-purple-600 text-white text-sm"
         >
-          Champion suivant
+          {t('daily.nextChampion')}
         </button>
       )}
     </>
@@ -99,13 +101,14 @@ function DailyChallengeContent({
 }
 
 export default function DailyChallenge() {
-  const { champions, loading, error } = useChampionData()
-  const dailyChallenge = useDailyChallenge(champions)
+  const { t, locale } = useI18n()
+  const { champions, loading, error } = useChampionData(locale)
+  const dailyChallenge = useDailyChallenge(champions, locale)
 
   return (
     <>
       {dailyChallenge.firebaseBlocked && <AdBlockerWarning />}
-      <DailyChallengeContent loading={loading} error={error} champions={champions} {...dailyChallenge} />
+      <DailyChallengeContent t={t} loading={loading} error={error} champions={champions} {...dailyChallenge} />
     </>
   )
 }

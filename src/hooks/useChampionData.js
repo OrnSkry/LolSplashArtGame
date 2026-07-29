@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { fetchLatestVersion, fetchChampions } from '../lib/dataDragon'
 
-export function useChampionData() {
+export function useChampionData(locale) {
   const [version, setVersion] = useState(null)
   const [champions, setChampions] = useState([])
   const [loading, setLoading] = useState(true)
@@ -9,14 +9,29 @@ export function useChampionData() {
 
   useEffect(() => {
     let cancelled = false
+    fetchLatestVersion(locale)
+      .then((latestVersion) => {
+        if (!cancelled) setVersion(latestVersion)
+      })
+      .catch((err) => {
+        if (!cancelled) setError(err)
+      })
+    return () => {
+      cancelled = true
+    }
+    // Version indépendante de la locale : on ne la refetch pas au changement de langue.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  useEffect(() => {
+    if (!version) return
+    let cancelled = false
 
     async function load() {
       try {
         setLoading(true)
-        const latestVersion = await fetchLatestVersion()
-        const championList = await fetchChampions(latestVersion)
+        const championList = await fetchChampions(version, locale)
         if (cancelled) return
-        setVersion(latestVersion)
         setChampions(championList)
         setError(null)
       } catch (err) {
@@ -30,7 +45,7 @@ export function useChampionData() {
     return () => {
       cancelled = true
     }
-  }, [])
+  }, [version, locale])
 
   return { version, champions, loading, error }
 }

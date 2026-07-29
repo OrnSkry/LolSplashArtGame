@@ -1,41 +1,40 @@
 import { championHints } from '../data/championHints'
 
 const RANGED_THRESHOLD = 300
-const UNAVAILABLE = 'Indice indisponible'
 
-function attackTypeFor(champion) {
-  return champion.stats.attackrange >= RANGED_THRESHOLD ? 'Distance' : 'Mêlée'
+function attackTypeFor(champion, t) {
+  return champion.stats.attackrange >= RANGED_THRESHOLD ? t('hints.ranged') : t('hints.melee')
 }
 
-function resourceTypeFor(champion) {
-  return champion.partype && champion.partype.trim() ? champion.partype : 'Aucune'
+function resourceTypeFor(champion, t) {
+  return champion.partype && champion.partype.trim() ? champion.partype : t('hints.noResource')
 }
 
 // Retourne la liste cumulative des indices débloqués selon le nombre de
 // tentatives ratées, dans l'ordre du game-design-doc.
-export function hintsForAttempt(champion, attemptsUsed) {
+export function hintsForAttempt(champion, attemptsUsed, t) {
   const extra = championHints[champion.id] || {}
   const hints = []
 
   if (attemptsUsed >= 0) {
     hints.push({
-      label: 'Date de sortie',
-      value: extra.releaseYear ? String(extra.releaseYear) : UNAVAILABLE,
+      label: t('hints.releaseDate'),
+      value: extra.releaseYear ? String(extra.releaseYear) : t('hints.unavailable'),
     })
   }
   if (attemptsUsed >= 1) {
-    hints.push({ label: 'Rôle', value: champion.tags.join(' / ') })
+    hints.push({ label: t('hints.role'), value: champion.tags.join(' / ') })
   }
   if (attemptsUsed >= 2) {
-    hints.push({ label: 'Région', value: extra.region || UNAVAILABLE })
+    hints.push({ label: t('hints.region'), value: extra.region || t('hints.unavailable') })
   }
   if (attemptsUsed >= 3) {
-    hints.push({ label: "Type d'attaque", value: attackTypeFor(champion) })
+    hints.push({ label: t('hints.attackType'), value: attackTypeFor(champion, t) })
   }
   if (attemptsUsed >= 4) {
     hints.push({
-      label: 'Première lettre & ressource',
-      value: `${champion.name.charAt(0)}... — ${resourceTypeFor(champion)}`,
+      label: t('hints.firstLetterResource'),
+      value: `${champion.name.charAt(0)}... — ${resourceTypeFor(champion, t)}`,
     })
   }
 
