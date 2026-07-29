@@ -45,12 +45,20 @@ export function useDailyChallenge(champions) {
     })
   }, [])
 
+  // Démarre le chrono dès qu'on entre en phase de jeu, que ce soit juste
+  // après avoir saisi un pseudo ou directement (pseudo déjà mémorisé d'une
+  // session précédente, qui saute l'écran de saisie).
+  useEffect(() => {
+    if (phase === 'playing' && startedAt === null) {
+      setStartedAt(Date.now())
+    }
+  }, [phase, startedAt])
+
   const submitPseudo = useCallback((value) => {
     const trimmed = value.trim().slice(0, 24)
     if (!trimmed) return
     persistPseudo(trimmed)
     setPseudoState(trimmed)
-    setStartedAt(Date.now())
   }, [])
 
   const finishRound = useCallback(
