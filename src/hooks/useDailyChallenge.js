@@ -7,15 +7,11 @@ import {
   dailyKeyFor,
   selectDailyChampions,
 } from '../lib/dailyChallenge'
-import {
-  getCachedDailyResult,
-  getPseudo,
-  setCachedDailyResult,
-  setPseudo as persistPseudo,
-} from '../lib/dailyStorage'
+import { getCachedDailyResult, setCachedDailyResult } from '../lib/dailyStorage'
 import { ensureAnonymousAuth } from '../lib/firebase'
 import { submitDailyResult } from '../lib/leaderboard'
 import { claimPseudo, InvalidPseudoError, PseudoAlreadyClaimedError, PseudoTakenError } from '../lib/pseudos'
+import { usePseudoContext } from '../context/PseudoContext'
 
 // Orchestre la session "Défi du jour" : pseudo -> 10 rounds -> récap verrouillé.
 // phase: 'pseudo' | 'playing' | 'locked'
@@ -26,7 +22,7 @@ export function useDailyChallenge(champions, locale) {
     [champions]
   )
 
-  const [pseudo, setPseudoState] = useState(() => getPseudo())
+  const { pseudo, setPseudo: setPseudoState } = usePseudoContext()
   const [cachedResult, setCachedResultState] = useState(() => getCachedDailyResult(dateKey))
   const [roundIndex, setRoundIndex] = useState(0)
   const [attemptsUsed, setAttemptsUsed] = useState(0)
@@ -92,7 +88,6 @@ export function useDailyChallenge(champions, locale) {
     try {
       const user = await ensureAnonymousAuth()
       const claimed = await claimPseudo(user.uid, trimmed, locale)
-      persistPseudo(claimed)
       setPseudoState(claimed)
     } catch (err) {
       if (
@@ -105,13 +100,12 @@ export function useDailyChallenge(champions, locale) {
         // Vérification d'unicité indisponible (hors ligne, Firebase non
         // configuré...) : on laisse jouer plutôt que de bloquer le jeu.
         console.error('Vérification du pseudo impossible, on continue sans vérifier :', err)
-        persistPseudo(trimmed)
         setPseudoState(trimmed)
       }
     } finally {
       setClaimingPseudo(false)
     }
-  }, [locale])
+  }, [locale, setPseudoState])
 
   const finishRound = useCallback(
     (attemptsUsedFinal, roundTimeMs) => {

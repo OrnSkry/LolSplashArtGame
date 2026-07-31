@@ -9,7 +9,6 @@ import GuessInput from './GuessInput'
 import HintsPanel from './HintsPanel'
 import PseudoEntry from './PseudoEntry'
 import DailySummary from './DailySummary'
-import DailyLeaderboard from './DailyLeaderboard'
 import AdBlockerWarning from './AdBlockerWarning'
 
 // Chrono affiché en direct pendant une manche, purement visuel : le temps
@@ -42,7 +41,6 @@ function DailyChallengeContent({
   loading,
   error,
   phase,
-  dateKey,
   champions,
   champion,
   roundIndex,
@@ -66,12 +64,7 @@ function DailyChallengeContent({
   }
 
   if (phase === 'locked') {
-    return (
-      <>
-        <DailySummary result={cachedResult} />
-        <DailyLeaderboard dateKey={dateKey} currentPseudo={cachedResult?.pseudo} />
-      </>
-    )
+    return <DailySummary result={cachedResult} />
   }
 
   if (!champion) return <p className="text-slate-400">{t('daily.preparing')}</p>

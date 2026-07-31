@@ -1,12 +1,17 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import FreePlayGame from './components/FreePlayGame'
 import DailyChallenge from './components/DailyChallenge'
+import DailyLeaderboard from './components/DailyLeaderboard'
 import LanguageSwitcher from './components/LanguageSwitcher'
 import { useI18n } from './i18n/LocaleContext'
+import { dailyKeyFor } from './lib/dailyChallenge'
+import { usePseudoContext } from './context/PseudoContext'
 
 function App() {
   const { t } = useI18n()
-  const [view, setView] = useState('freeplay')
+  const { pseudo } = usePseudoContext()
+  const [view, setView] = useState('daily')
+  const dateKey = useMemo(() => dailyKeyFor(new Date()), [])
 
   const VIEWS = [
     { value: 'freeplay', label: t('modeToggle.freeplay') },
@@ -42,6 +47,8 @@ function App() {
         </div>
 
         {view === 'freeplay' ? <FreePlayGame /> : <DailyChallenge />}
+
+        <DailyLeaderboard dateKey={dateKey} currentPseudo={pseudo} />
       </main>
 
       <footer className="max-w-3xl mx-auto mt-10 pt-6 border-t border-slate-800 text-center text-xs text-slate-500">
