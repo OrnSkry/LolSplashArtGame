@@ -84,7 +84,7 @@ service cloud.firestore {
         && !exists(/databases/$(database)/documents/dailyChallenges/$(date)/entries/$(uid))
         && get(/databases/$(database)/documents/pseudos/$(request.resource.data.pseudo.lower())).data.uid == request.auth.uid
         && request.resource.data.keys().hasOnly(
-             ['pseudo', 'score', 'totalTimeMs', 'attempts', 'sortKey', 'completedAt']
+             ['pseudo', 'score', 'totalTimeMs', 'attempts', 'roundTimesMs', 'sortKey', 'completedAt']
            )
         && isValidPseudo(request.resource.data.pseudo)
         && request.resource.data.score is int
@@ -95,6 +95,8 @@ service cloud.firestore {
         && request.resource.data.totalTimeMs <= 86400000
         && request.resource.data.attempts is list
         && request.resource.data.attempts.size() == 10
+        && request.resource.data.roundTimesMs is list
+        && request.resource.data.roundTimesMs.size() == 10
         && request.resource.data.sortKey is int
         && request.resource.data.sortKey ==
              (1000 - request.resource.data.score) * 3600000

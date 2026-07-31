@@ -53,6 +53,7 @@ export const translations = {
       championProgress: 'Champion {{current}} / {{total}}',
       preparing: 'Préparation du défi du jour...',
       nextChampion: 'Champion suivant',
+      roundTimer: '⏱ {{seconds}}s — réponds vite pour éviter le malus de temps',
     },
     dailySummary: {
       totalTime: 'Temps total : {{time}} — défi déjà joué aujourd\'hui',
@@ -139,6 +140,7 @@ export const translations = {
       championProgress: 'Champion {{current}} / {{total}}',
       preparing: "Preparing today's challenge...",
       nextChampion: 'Next champion',
+      roundTimer: '⏱ {{seconds}}s — answer fast to avoid the time penalty',
     },
     dailySummary: {
       totalTime: 'Total time: {{time}} — challenge already played today',

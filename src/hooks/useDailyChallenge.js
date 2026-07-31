@@ -32,8 +32,9 @@ export function useDailyChallenge(champions, locale) {
   const [attemptsUsed, setAttemptsUsed] = useState(0)
   const [guessStatus, setGuessStatus] = useState(null) // null | 'correct' | 'lost'
   const [lastWrongGuess, setLastWrongGuess] = useState(null)
-  const [, setAttempts] = useState([])
+  const [, setRoundResults] = useState([])
   const [startedAt, setStartedAt] = useState(null)
+  const [roundStartedAt, setRoundStartedAt] = useState(null)
   const [pseudoError, setPseudoError] = useState(null)
   const [claimingPseudo, setClaimingPseudo] = useState(false)
   const [firebaseBlocked, setFirebaseBlocked] = useState(false)
@@ -57,10 +58,14 @@ export function useDailyChallenge(champions, locale) {
 
   // Démarre le chrono dès qu'on entre en phase de jeu, que ce soit juste
   // après avoir saisi un pseudo ou directement (pseudo déjà mémorisé d'une
-  // session précédente, qui saute l'écran de saisie).
+  // session précédente, qui saute l'écran de saisie). Le chrono de manche
+  // démarre en même temps pour la première manche ; nextRound() le relance
+  // ensuite à chaque nouveau champion.
   useEffect(() => {
     if (phase === 'playing' && startedAt === null) {
-      setStartedAt(Date.now())
+      const now = Date.now()
+      setStartedAt(now)
+      setRoundStartedAt(now)
     }
   }, [phase, startedAt])
 
@@ -109,18 +114,21 @@ export function useDailyChallenge(champions, locale) {
   }, [locale])
 
   const finishRound = useCallback(
-    (attemptsUsedFinal) => {
-      setAttempts((prev) => {
-        const next = [...prev, attemptsUsedFinal]
+    (attemptsUsedFinal, roundTimeMs) => {
+      setRoundResults((prev) => {
+        const next = [...prev, { attemptsUsedFinal, roundTimeMs }]
 
         if (next.length >= DAILY_CHAMPION_COUNT) {
-          const score = computeTotalScore(next)
+          const attempts = next.map((r) => r.attemptsUsedFinal)
+          const roundTimesMs = next.map((r) => r.roundTimeMs)
+          const score = computeTotalScore(attempts, roundTimesMs)
           const totalTimeMs = Date.now() - (startedAt ?? Date.now())
           const result = {
             pseudo,
             score,
             totalTimeMs,
-            attempts: next,
+            attempts,
+            roundTimesMs,
             sortKey: computeSortKey(score, totalTimeMs),
             completedAt: Date.now(),
           }
@@ -145,11 +153,12 @@ export function useDailyChallenge(champions, locale) {
   const handleGuess = useCallback(
     (guessedChampion) => {
       if (!champion || guessStatus) return
+      const roundTimeMs = Date.now() - (roundStartedAt ?? Date.now())
 
       if (guessedChampion.id === champion.id) {
         setGuessStatus('correct')
         setLastWrongGuess(null)
-        finishRound(attemptsUsed)
+        finishRound(attemptsUsed, roundTimeMs)
         return
       }
 
@@ -158,10 +167,10 @@ export function useDailyChallenge(champions, locale) {
       setAttemptsUsed(next)
       if (next >= DAILY_MAX_ATTEMPTS) {
         setGuessStatus('lost')
-        finishRound(DAILY_MAX_ATTEMPTS)
+        finishRound(DAILY_MAX_ATTEMPTS, roundTimeMs)
       }
     },
-    [champion, guessStatus, attemptsUsed, finishRound]
+    [champion, guessStatus, attemptsUsed, roundStartedAt, finishRound]
   )
 
   const nextRound = useCallback(() => {
@@ -169,6 +178,7 @@ export function useDailyChallenge(champions, locale) {
     setAttemptsUsed(0)
     setGuessStatus(null)
     setLastWrongGuess(null)
+    setRoundStartedAt(Date.now())
   }, [])
 
   return {
@@ -177,6 +187,7 @@ export function useDailyChallenge(champions, locale) {
     champion,
     roundIndex,
     attemptsUsed,
+    roundStartedAt,
     guessStatus,
     lastWrongGuess,
     cachedResult,

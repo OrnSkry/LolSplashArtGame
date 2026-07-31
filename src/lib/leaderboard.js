@@ -14,6 +14,7 @@ export async function submitDailyResult(dateKey, uid, result) {
     score: result.score,
     totalTimeMs: result.totalTimeMs,
     attempts: result.attempts,
+    roundTimesMs: result.roundTimesMs,
     sortKey: result.sortKey,
     completedAt: serverTimestamp(),
   })

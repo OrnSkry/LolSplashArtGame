@@ -8,6 +8,10 @@ function formatDuration(ms) {
   return `${minutes}m ${String(seconds).padStart(2, '0')}s`
 }
 
+function formatRoundDuration(ms) {
+  return `${Math.round(ms / 1000)}s`
+}
+
 export default function DailySummary({ result }) {
   const { t } = useI18n()
   if (!result) return null
@@ -24,15 +28,23 @@ export default function DailySummary({ result }) {
       </div>
 
       <ul className="flex flex-col gap-1 text-sm">
-        {result.attempts.map((attemptsUsedFinal, index) => (
-          <li
-            key={index}
-            className="flex justify-between bg-slate-800 border border-slate-700 rounded px-3 py-1.5"
-          >
-            <span className="text-slate-400">{t('dailySummary.championLabel', { index: index + 1 })}</span>
-            <span className="text-slate-100">{computeChampionScore(attemptsUsedFinal)} pts</span>
-          </li>
-        ))}
+        {result.attempts.map((attemptsUsedFinal, index) => {
+          const roundTimeMs = result.roundTimesMs?.[index] ?? 0
+          return (
+            <li
+              key={index}
+              className="flex justify-between bg-slate-800 border border-slate-700 rounded px-3 py-1.5"
+            >
+              <span className="text-slate-400">
+                {t('dailySummary.championLabel', { index: index + 1 })}
+                {result.roundTimesMs && (
+                  <span className="text-slate-500"> · {formatRoundDuration(roundTimeMs)}</span>
+                )}
+              </span>
+              <span className="text-slate-100">{computeChampionScore(attemptsUsedFinal, roundTimeMs)} pts</span>
+            </li>
+          )
+        })}
       </ul>
     </div>
   )

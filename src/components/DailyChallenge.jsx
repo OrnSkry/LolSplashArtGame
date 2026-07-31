@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react'
 import { useChampionData } from '../hooks/useChampionData'
 import { useDailyChallenge } from '../hooks/useDailyChallenge'
 import { splashArtUrl } from '../lib/dataDragon'
@@ -11,6 +12,31 @@ import DailySummary from './DailySummary'
 import DailyLeaderboard from './DailyLeaderboard'
 import AdBlockerWarning from './AdBlockerWarning'
 
+// Chrono affiché en direct pendant une manche, purement visuel : le temps
+// réellement noté est calculé côté hook au moment de la réponse. S'arrête de
+// tourner dès qu'une réponse est donnée (guessStatus non nul).
+function useElapsedSeconds(roundStartedAt, running) {
+  const [elapsedMs, setElapsedMs] = useState(0)
+
+  useEffect(() => {
+    if (!running || roundStartedAt === null) return
+    setElapsedMs(Date.now() - roundStartedAt)
+    const interval = setInterval(() => {
+      setElapsedMs(Date.now() - roundStartedAt)
+    }, 250)
+    return () => clearInterval(interval)
+  }, [roundStartedAt, running])
+
+  return elapsedMs
+}
+
+function timeTierClass(ms) {
+  if (ms < 5_000) return 'text-green-400'
+  if (ms < 15_000) return 'text-yellow-400'
+  if (ms < 30_000) return 'text-orange-400'
+  return 'text-red-400'
+}
+
 function DailyChallengeContent({
   t,
   loading,
@@ -21,6 +47,7 @@ function DailyChallengeContent({
   champion,
   roundIndex,
   attemptsUsed,
+  roundStartedAt,
   guessStatus,
   lastWrongGuess,
   cachedResult,
@@ -30,6 +57,7 @@ function DailyChallengeContent({
   handleGuess,
   nextRound,
 }) {
+  const elapsedMs = useElapsedSeconds(roundStartedAt, guessStatus === null)
   if (loading) return <p className="text-slate-400">{t('common.loadingChampions')}</p>
   if (error) return <p className="text-red-400">{t('common.loadingError', { message: error.message })}</p>
 
@@ -70,6 +98,12 @@ function DailyChallengeContent({
       <p className="text-slate-300">
         {t('game.attempts', { used: displayedAttempts, max: DAILY_MAX_ATTEMPTS })}
       </p>
+
+      {!guessStatus && (
+        <p className={`text-sm font-mono ${timeTierClass(elapsedMs)}`}>
+          {t('daily.roundTimer', { seconds: Math.floor(elapsedMs / 1000) })}
+        </p>
+      )}
 
       {guessStatus === 'correct' && (
         <p className="text-green-400 font-semibold">{t('game.won', { name: champion.name })}</p>
